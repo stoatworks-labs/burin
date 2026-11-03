@@ -19,6 +19,8 @@ the frame actually needs, rebuilt whenever that changes, so pushing in close sta
 sharp instead of turning into a bitmap. Useful on the rare day a client's logo
 turns up as an SVG.
 
+The [project page](https://stoatworks-labs.com/software/burin/) has the downloads, the [user guide](https://stoatworks-labs.com/software/burin/guide/) and the video.
+
 <sub>A *burin* is the engraver's tool: a steel rod cut to a lozenge point,
 pushed through copper to raise a line. The name fits because this plugin's line
 stays clean however close you look at it, and because its write-on does what an

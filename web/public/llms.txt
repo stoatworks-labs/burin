@@ -1,0 +1,17 @@
+# Burin
+
+> Draw vector artwork in Resolume, at any size
+
+SVG drawn at the resolution the frame needs and redrawn when that changes, as an FFGL
+source and a matching effect for Resolume, and an OpenFX plugin for Resolve. Zoom in
+close and it stays sharp instead of going soft like a blown-up bitmap, and because the
+paths are still separate you can draw fills without strokes, reveal a stroke along its
+own length, or stagger one shape against the next.
+
+This page, https://burin.stoatworks-labs.com/: A Resolume FFGL plugin that renders SVG at the resolution the frame needs, rebuilding as you zoom. Try it with your own drawing — nothing is uploaded.
+
+## Links
+
+- [Project page](https://stoatworks-labs.com/software/burin/): downloads and the video
+- [User guide](https://stoatworks-labs.com/software/burin/guide/)
+- [Source on GitHub](https://github.com/stoatworks-labs/burin)
