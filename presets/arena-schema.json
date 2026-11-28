@@ -1,0 +1,712 @@
+{
+  "SW Burin": {
+    "uid": "BU01",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Drawing",
+        "type": "unsupported",
+        "valuetype": "ParamFile"
+      },
+      {
+        "name": "Bounds",
+        "type": "kept"
+      },
+      {
+        "name": "Fit",
+        "type": "choice",
+        "options": [
+          "Fit",
+          "Fill",
+          "Stretch"
+        ],
+        "default": "Fit",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Detail",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Draw",
+        "type": "choice",
+        "options": [
+          "Fill + Stroke",
+          "Fill Only",
+          "Stroke Only"
+        ],
+        "default": "Fill + Stroke",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Stroke Width",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Min Stroke px",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.25
+      },
+      {
+        "name": "Recolour",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Fill",
+          "Stroke",
+          "Both"
+        ],
+        "default": "Off",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Colour",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Colour_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Colour_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Colour Spread",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "First Shape",
+        "type": "kept"
+      },
+      {
+        "name": "Shape Count",
+        "type": "kept"
+      },
+      {
+        "name": "Reveal",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Draw On",
+          "Retract",
+          "Hold"
+        ],
+        "default": "Off",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Progress",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Stagger",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Order",
+        "type": "choice",
+        "options": [
+          "Document",
+          "Reverse",
+          "Longest First",
+          "Shortest First",
+          "Scatter"
+        ],
+        "default": "Document",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Fill Fade",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.33000001311302185
+      },
+      {
+        "name": "Sync",
+        "type": "kept"
+      },
+      {
+        "name": "Rate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.550000011920929
+      },
+      {
+        "name": "Phase",
+        "type": "kept"
+      },
+      {
+        "name": "Wave",
+        "type": "choice",
+        "options": [
+          "Sine",
+          "Triangle",
+          "Ramp",
+          "Pulse"
+        ],
+        "default": "Sine",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Zoom",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Zoom Move",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Position X",
+        "type": "kept"
+      },
+      {
+        "name": "Position Y",
+        "type": "kept"
+      },
+      {
+        "name": "Drift X",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Drift Y",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Rotate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Spin",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Tint",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Tint_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Tint_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Opacity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Background",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background Alpha",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Mix",
+        "type": "kept"
+      },
+      {
+        "name": "Preset",
+        "type": "choice",
+        "options": [
+          "Custom",
+          "As Drawn",
+          "Close Work",
+          "Blueprint",
+          "Write On",
+          "Rough to Fine",
+          "Neon Walk",
+          "Slow Turn",
+          "Beat Cut"
+        ],
+        "default": "Custom",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0
+        ],
+        "default_value": 0.0
+      }
+    ]
+  },
+  "SW Burin Over": {
+    "uid": "BU02",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "kept"
+      },
+      {
+        "name": "Drawing",
+        "type": "unsupported",
+        "valuetype": "ParamFile"
+      },
+      {
+        "name": "Bounds",
+        "type": "kept"
+      },
+      {
+        "name": "Fit",
+        "type": "choice",
+        "options": [
+          "Fit",
+          "Fill",
+          "Stretch"
+        ],
+        "default": "Fit",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Detail",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Draw",
+        "type": "choice",
+        "options": [
+          "Fill + Stroke",
+          "Fill Only",
+          "Stroke Only"
+        ],
+        "default": "Fill + Stroke",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Stroke Width",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Min Stroke px",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.25
+      },
+      {
+        "name": "Recolour",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Fill",
+          "Stroke",
+          "Both"
+        ],
+        "default": "Off",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Colour",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Colour_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Colour_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Colour Spread",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "First Shape",
+        "type": "kept"
+      },
+      {
+        "name": "Shape Count",
+        "type": "kept"
+      },
+      {
+        "name": "Reveal",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Draw On",
+          "Retract",
+          "Hold"
+        ],
+        "default": "Off",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Progress",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Stagger",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Order",
+        "type": "choice",
+        "options": [
+          "Document",
+          "Reverse",
+          "Longest First",
+          "Shortest First",
+          "Scatter"
+        ],
+        "default": "Document",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Fill Fade",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.33000001311302185
+      },
+      {
+        "name": "Sync",
+        "type": "kept"
+      },
+      {
+        "name": "Rate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.550000011920929
+      },
+      {
+        "name": "Phase",
+        "type": "kept"
+      },
+      {
+        "name": "Wave",
+        "type": "choice",
+        "options": [
+          "Sine",
+          "Triangle",
+          "Ramp",
+          "Pulse"
+        ],
+        "default": "Sine",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Zoom",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Zoom Move",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Position X",
+        "type": "kept"
+      },
+      {
+        "name": "Position Y",
+        "type": "kept"
+      },
+      {
+        "name": "Drift X",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Drift Y",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Rotate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Spin",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Tint",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Tint_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Tint_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Drawing Opacity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Background",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background Alpha",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Mix",
+        "type": "kept"
+      },
+      {
+        "name": "Preset",
+        "type": "choice",
+        "options": [
+          "Custom",
+          "As Drawn",
+          "Close Work",
+          "Blueprint",
+          "Write On",
+          "Rough to Fine",
+          "Neon Walk",
+          "Slow Turn",
+          "Beat Cut"
+        ],
+        "default": "Custom",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0
+        ],
+        "default_value": 0.0
+      }
+    ]
+  }
+}

@@ -62,6 +62,8 @@ anything that writes into an `NSVGshape`.
 - Clock, waveforms, spin, zoom octaves: `./build/burintest --motion`
 - The shipped class in real GL, and the CPU/GPU mirror: `./build/burintest --gpu`
 - Every factory preset through the real dropdown: `./build/burintest --presets`
+- The source hands Resolume straight alpha: `./build/burintest --alpha` (and `--alpha-negative`, which must fail)
+- Arena presets current against `Presets.h`: `python3 tools/arena_presets_table.py --check`, then the kit's `arena_presets.py build . --check`
 - No dead controls: `python3 tools/sweep.py`
 
 ## Notes

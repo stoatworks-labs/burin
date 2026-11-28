@@ -18,7 +18,9 @@ shown.*
 > agree bit-exactly, which is what keeps Resolume and Resolve honest with each other, and 37
 > parameters are swept end to end.
 >
-> **Both FFGL plugins load and render in Resolume Arena.** The OpenFX build renders on Resolve's
+> **Both FFGL plugins load and render in Resolume Arena.** From v0.1.11 that's been checked in
+> Arena 7.29 on macOS, where all 24 presets recall exactly and the transparency was measured, and
+> in Arena 7.27.1 on Windows with software rendering. The OpenFX build renders on Resolve's
 > Fusion page from v0.1.10, which fixed every render failing there. It has **not** been tried on
 > Resolve's other pages, or in Nuke or Natron. Still open even in Arena: whether the
 > twice-an-octave rebuild during a continuous zoom is visible in a room.
@@ -147,10 +149,40 @@ scatter. **Fill Fade** brings each shape's fill up behind its own line.
 **Wave**. The two drift axes are a quarter cycle apart, so a drawing with both set wanders rather
 than sliding along a diagonal.
 
-**Colour**: tint, opacity, a background, and Mix on the effect build.
+**Colour**: tint, opacity, a background, and Mix on the effect build. On **Burin Over** the
+opacity is called **Drawing Opacity**, because Arena puts an Opacity of its own above every effect
+and a control of the same name was hidden behind it until v0.1.11. Arena's one mixes the whole
+effect, background and all, back toward the untouched clip; Drawing Opacity fades only the
+drawing. On the source it's still Opacity.
+
+Anything partly transparent from the source (a soft edge, Opacity below 1, Background Alpha below
+1) is now as transparent as you set it: a white background at 50% over black reads half white.
+Up to v0.1.10 it read a quarter, because the alpha was applied twice.
 
 **Preset**: eight named looks. **A preset never touches your file, the Bounds control, or the
 Isolate range**: those describe your material, not a look.
+
+### Presets in Resolume's own menu
+
+From v0.1.11 Resolume's own preset menu, the dropdown at the top of the panel, has twelve presets
+on each plugin: the eight from the Preset control, which also set the Preset control so the two
+agree, plus four the control doesn't have.
+
+- **Paper Print**: the whole drawing in one dark ink on a cream ground.
+- **Erase Back**: the write-on backwards. Each line goes back toward where the pen started, last
+  shape first, with the fill fading behind it.
+- **Scatter Build**: the shapes drawn in a stable scattered order, so the picture assembles from
+  everywhere at once.
+- **Gold Leaf**: fills and strokes in gold, a touch heavier, turning and breathing slowly.
+
+There's nothing to install. The first time Arena or Avenue loads Burin, it writes them into
+`Documents/Resolume Arena/Presets/Sources/SW Burin/` and `Presets/Video Effects/SW Burin Over/`
+before Resolume reads those folders, so they're there on the first launch. Like the Preset
+control, they leave your drawing, Bounds and the Isolate range alone, and also Sync, Phase,
+Position and Mix, which belong to your composition; on Burin Over, Arena's Opacity too. Burin only
+replaces a preset it wrote and you haven't changed: edit one and yours stays, delete one and it
+stays gone. Delete the whole folder to get them all back. Set `STOATWORKS_ARENA_PRESETS=off` to
+stop it writing anything.
 
 ---
 
@@ -177,6 +209,14 @@ v0.1.6. Those builds told the host that every control's default was 0 (Opacity i
 source came up black and the effect passed the clip through untouched, no matter what drawing you
 picked. Update, or drag Opacity up and carry on. The log looks perfectly healthy in this state,
 because as far as the plugin is concerned it was asked for nothing.
+
+**A see-through background or a soft edge looks too dark and too thin, on v0.1.10 or earlier.**
+That's a bug, fixed in v0.1.11. The source applied its alpha twice, so a white background at 50%
+Background Alpha read a quarter white instead of a half. Update.
+
+**I can't find Burin Over's own Opacity.** From v0.1.11 it's called **Drawing Opacity**. The
+Opacity at the top of the effect is Arena's, which mixes the whole effect, background included,
+back toward the clip. Before v0.1.11 Burin's own was hidden behind it.
 
 **The layer is empty and nothing errored.** Almost certainly live text. Check the log; it counts
 what it had to skip.

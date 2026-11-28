@@ -1,5 +1,6 @@
 #include "Burin.h"
 
+#include "ArenaPresets.h"
 #include "Diag.h"
 #include "Settings.h"
 #include "Shaders.h"
@@ -179,7 +180,11 @@ BurinPlugin::BurinPlugin( bool isEffect ) :
 	SetParamInfof( PT_TINT_R, "Tint", FF_TYPE_RED );
 	SetParamInfof( PT_TINT_G, "Tint_Green", FF_TYPE_GREEN );
 	SetParamInfof( PT_TINT_B, "Tint_Blue", FF_TYPE_BLUE );
-	SetParamInfof( PT_OPACITY, "Opacity", FF_TYPE_STANDARD );
+	// "Drawing Opacity" on the effect: Arena puts an Opacity of its own above
+	// every effect, and a plugin control of the same name is hidden behind it
+	// (absent from REST, presets and saved compositions in Arena 7.29). The
+	// source keeps "Opacity", which collides with nothing.
+	SetParamInfof( PT_OPACITY, isEffect ? "Drawing Opacity" : "Opacity", FF_TYPE_STANDARD );
 
 	SetParamInfof( PT_BACK_R, "Background", FF_TYPE_RED );
 	SetParamInfof( PT_BACK_G, "Background_Green", FF_TYPE_GREEN );
@@ -225,6 +230,12 @@ BurinPlugin::BurinPlugin( bool isEffect ) :
 	}
 	for( unsigned int id = PT_ABOUT_TEXT; id < PT_COUNT_ALL; ++id )
 		SetParamGroup( id, "About" );
+
+	// Resolume's own preset menu. Here and not in InitGL: the SDK builds a
+	// prototype instance when the plugin loads, before Arena lists its presets,
+	// so they are there on the first launch. Writes nothing outside Arena or
+	// Avenue.
+	stoatworks::arena_presets::installBundled( &diag::info );
 }
 
 //---------------------------------------------------------------------------
@@ -787,10 +798,37 @@ FFResult BurinPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		shader_.Set( "Mix", compose.mix );
 	}
 
-	glEnable( GL_BLEND );
-	glBlendFunc( GL_ONE, GL_ONE_MINUS_SRC_ALPHA );// premultiplied, as FFGL wants
+	// The host's blend state, to put back afterwards: up to 0.1.10 this left
+	// blending on for whatever the host drew next.
+	const GLboolean hostBlend = glIsEnabled( GL_BLEND );
+	GLint hostSrcRGB = GL_ONE, hostDstRGB = GL_ZERO, hostSrcA = GL_ONE, hostDstA = GL_ZERO;
+	glGetIntegerv( GL_BLEND_SRC_RGB, &hostSrcRGB );
+	glGetIntegerv( GL_BLEND_DST_RGB, &hostDstRGB );
+	glGetIntegerv( GL_BLEND_SRC_ALPHA, &hostSrcA );
+	glGetIntegerv( GL_BLEND_DST_ALPHA, &hostDstA );
+
+	if( isEffect_ )
+	{
+		// The effect composites the clip itself and writes premultiplied.
+		glEnable( GL_BLEND );
+		glBlendFunc( GL_ONE, GL_ONE_MINUS_SRC_ALPHA );
+	}
+	else
+	{
+		// The source writes straight alpha, which a premultiplied blend would
+		// corrupt: its pixels go to the host exactly as the shader made them.
+		glDisable( GL_BLEND );
+		shader_.Set( "StraightOutput", straightOutput_ ? 1 : 0 );
+	}
 
 	glDrawArrays( GL_TRIANGLES, 0, 3 );
+
+	if( hostBlend )
+		glEnable( GL_BLEND );
+	else
+		glDisable( GL_BLEND );
+	glBlendFuncSeparate( static_cast< GLenum >( hostSrcRGB ), static_cast< GLenum >( hostDstRGB ),
+	                     static_cast< GLenum >( hostSrcA ), static_cast< GLenum >( hostDstA ) );
 
 	// Put the state back by hand, since nothing scoped did it for us.
 	glBindVertexArray( 0 );

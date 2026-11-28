@@ -50,6 +50,13 @@ uniform sampler2D Input;
 uniform vec2 InputMaxUV;
 uniform float Mix;
 )";
+	else
+		source += R"(
+// 1 in the plugin: Resolume reads a SOURCE's pixels as straight alpha
+// (measured in Arena 7.29), so the source hands over rgb and a as they are.
+// 0 only for burintest --alpha-negative, which proves the check can fail.
+uniform int StraightOutput;
+)";
 
 	source += R"(
 void main()
@@ -112,10 +119,20 @@ void main()
 	a = outA;
 )";
 
-	source += R"(
-	// The premultiply, on the last line, because FFGL composites premultiplied
-	// and nothing before this point should have been scaled by alpha.
+	if( isEffect )
+		source += R"(
+	// The premultiply, on the last line: Resolume reads an EFFECT's output as
+	// premultiplied, and nothing before this point should have been scaled by
+	// alpha.
 	FragColour = vec4( rgb * a, a );
+}
+)";
+	else
+		source += R"(
+	// A source's output is read as straight alpha, so it goes out as it is.
+	// Premultiplied here, up to 0.1.10, every soft edge, every Opacity below 1
+	// and every Background Alpha below 1 was dimmed by its alpha twice.
+	FragColour = StraightOutput == 1 ? vec4( rgb, a ) : vec4( rgb * a, a );
 }
 )";
 

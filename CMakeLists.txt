@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 
 project(Burin
-    VERSION 0.1.10
+    VERSION 0.1.11
     LANGUAGES CXX
 )
 
@@ -104,12 +104,22 @@ add_library(burin_core OBJECT
     source/Presets.h
     source/Burin.h
     source/Burin.cpp
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_include_directories(burin_core PUBLIC source external/nanosvg)
 target_link_libraries(burin_core PUBLIC ffgl::sdk)
 target_compile_definitions(burin_core PUBLIC BURIN_VERSION="${PROJECT_VERSION}")
 set_target_properties(burin_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Arena-native presets (presets/arena/**.xml, built by arena_presets.py),
+# written into Resolume's preset folders on first load, both plugins' presets
+# in both bundles, under one ledger keyed by BU01. See source/ArenaPresets.h.
+# Anywhere but Resolume it writes nothing. FFGL only: the OFX build does not
+# link burin_core.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(burin_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" BU01)
 
 # On Windows/Linux the SDK headers we include pull in <GL/glew.h>. The SDK links
 # GLEW privately, so consumers need it too -- for the include path, and for the

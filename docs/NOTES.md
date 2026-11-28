@@ -114,3 +114,29 @@ flipbook's got too.
 Related: [flipbook](https://github.com/stoatworks-labs/flipbook/blob/main/docs/NOTES.md) (`flipbook`) (donor for CMake, harness, Diag, presets),
 [ffgl sdk bugs](https://github.com/stoatworks-labs/fleet-notes/blob/main/notes/reference_ffgl_sdk_bugs.md), [plugin factory presets](https://github.com/stoatworks-labs/fleet-notes/blob/main/notes/reference_plugin_factory_presets.md),
 **release workflow** (working-practice note, kept in Claude memory).
+
+## 0.1.11 (2026-11-28): straight alpha, Drawing Opacity, Arena presets
+
+Part of a fleet pass over the Resolume plugins, oldest first.
+
+- **The source premultiplied, and Arena reads a source straight.** A white
+  background at 50% Background Alpha read 64 over black in Arena 7.29 on 0.1.10,
+  and 25% read 16; 0.1.11 reads 128 and 64. The effect was right all along
+  (Arena reads an effect premultiplied). The source now draws with blending off,
+  and both builds put the host's blend state back, which 0.1.10 left on.
+  `burintest --alpha` and `--alpha-negative` (must fail, 4 checks).
+- **Burin Over's Opacity was hidden** behind Arena's dry/wet Opacity: one
+  Opacity over REST on 0.1.10, Arena's. Renamed Drawing Opacity on the effect.
+- **24 Arena presets**, 12 per plugin: the eight factory rows plus Paper Print,
+  Erase Back, Scatter Build and Gold Leaf, tuned offline with `burintest
+  --frame` on `docs/example-plate.svg` (Burin draws nothing without a file, so
+  the kit's live `try` has nothing to show). First drafts of Paper Print (Fill
+  Only) and Gold Leaf (Recolour Fill) were near-empty on that stroke-heavy
+  drawing; both now recolour fills and strokes.
+- **verify.sh traps found on the way:** the shader extractor treated `else`
+  chunks as common, so the effect's shader got both endings; and the
+  one-id-per-bundle check broke on the preset ledger's BU01 in Burin Over, so it
+  now counts registrations by description, reading `strings` into a variable
+  because `strings | grep -q` fails under `pipefail`.
+- **Arena honours FF_TYPE_INTEGER ranges**: First Shape 0..4095 and Shape Count
+  0..4096 over REST.

@@ -58,13 +58,20 @@ out = pathlib.Path( sys.argv[ 1 ] )
 text = pathlib.Path( "source/Shaders.cpp" ).read_text()
 
 # kVertexShader is a plain constant. The fragment shader is accumulated in
-# FragmentShader( bool isEffect ): a base, two chunks only the effect build
-# gets, and a tail. Both builds ship, so both are compiled here -- and the
-# effect-only chunks are exactly where a shader breaks in one build alone.
+# FragmentShader( bool isEffect ): chunks both builds get, chunks guarded by
+# `if( isEffect )` that only the effect gets, and the `else` chunks after them
+# that only the source gets. Both builds ship, so both are compiled here -- and
+# the guarded chunks are exactly where a shader breaks in one build alone.
 chunks = []
 for m in re.finditer( r'source\s*\+?=\s*R"\((.*?)\)"', text, re.S ):
-	guarded = re.search( r'if\s*\(\s*isEffect\s*\)$', text[ : m.start() ].rstrip() )
-	chunks.append( ( guarded is not None, m.group( 1 ) ) )
+	before = text[ : m.start() ].rstrip()
+	if re.search( r'if\s*\(\s*isEffect\s*\)$', before ):
+		only = "effect"
+	elif re.search( r'\belse$', before ):
+		only = "source"
+	else:
+		only = None
+	chunks.append( ( only, m.group( 1 ) ) )
 
 def emit( name, body ):
 	# The vertex shader is the one that writes gl_Position; everything else is a
@@ -76,7 +83,7 @@ emit( "kVertexShader",
       re.search( r'kVertexShader\s*=\s*R"\((.*?)\)"', text, re.S ).group( 1 ) )
 for label, isEffect in ( ( "source", False ), ( "effect", True ) ):
 	emit( "FragmentShader_" + label,
-	      "".join( g for only, g in chunks if isEffect or not only ) )
+	      "".join( g for only, g in chunks if only in ( None, label ) ) )
 SHADERS_PY
 
 	for shader in "$dir"/*.vert "$dir"/*.frag; do
@@ -155,17 +162,28 @@ for bin in "$SOURCE_BUNDLE" "$EFFECT_BUNDLE"; do
 	# The OTHER direction of the same trap: SourcePlugin.cpp and
 	# EffectPlugin.cpp are listed in their own MODULE targets rather than in the
 	# shared library, because putting either in the shared one would register
-	# BOTH plugins into BOTH bundles. Two IDs in one bundle is that mistake.
-	# UNIQUE ids, not matching lines. A universal binary has two architecture
-	# slices and `strings` walks both, so every id appears twice in a correct
-	# bundle — counting lines reports a clean universal build as carrying two
-	# plugins, which is precisely the failure this check exists to detect and
-	# would have made it useless exactly when it was needed.
-	ids="$(strings "$bin" | grep -oE '^BU0[12]$' | sort -u | tr '\n' ' ' | sed 's/ $//')"
-	if [[ "$(printf '%s' "$ids" | wc -w | tr -d ' ')" == "1" ]]; then
-		pass "$name: registers exactly one plugin ($ids)"
+	# BOTH plugins into BOTH bundles. Two registrations in one bundle is that
+	# mistake.
+	#
+	# Counted by each registration's description, which nothing else in a
+	# bundle carries. Not by the plugin IDs: since 0.1.11 the Arena-preset
+	# installer names its ledger BU01 in both bundles (both plugins' presets
+	# ship in both), so a bare BU01 in Burin Over is expected. `grep -c` counts
+	# lines and a universal binary has two slices, so this asks yes or no.
+	src_desc='Vector artwork, rasterised at the size it is seen.'
+	eff_desc='Vector artwork over the clip, always sharp.'
+	# Read once into a variable: `strings | grep -q` under pipefail fails
+	# whenever grep finds its match and closes the pipe before strings is done.
+	text="$(strings "$bin")"
+	has_src=0; has_eff=0; has_id=0
+	[[ "$text" == *"$src_desc"* ]] && has_src=1
+	[[ "$text" == *"$eff_desc"* ]] && has_eff=1
+	if [[ "$bin" == "$SOURCE_BUNDLE" ]]; then want="1 0"; id=BU01; else want="0 1"; id=BU02; fi
+	[[ $'\n'"$text"$'\n' == *$'\n'"$id"$'\n'* ]] && has_id=1
+	if [[ "$has_src $has_eff" == "$want" && $has_id == 1 ]]; then
+		pass "$name: registers exactly one plugin ($id)"
 	else
-		fail "$name: registers plugin IDs [$ids] (expected exactly one)"
+		fail "$name: registrations (source, effect) = ($has_src, $has_eff), expected ($want), id $id"
 	fi
 done
 
@@ -269,6 +287,29 @@ else
 fi
 
 #---------------------------------------------------------------------------
+head "Arena presets"
+#---------------------------------------------------------------------------
+# presets/arena.json is generated from source/Presets.h, and the XML CMake
+# compiles in is built from it by stoatworks-backend/resolume-presets. Both
+# must be current. The kit lives outside this repo, so a machine without the
+# backend checkout skips that half.
+if python3 tools/arena_presets_table.py --check >/dev/null; then
+	pass "presets/arena.json agrees with source/Presets.h"
+else
+	fail "presets/arena.json is stale: run tools/arena_presets_table.py, then the kit's build"
+fi
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ -f "$KIT" ]]; then
+	if python3 "$KIT" build . --check >/dev/null; then
+		pass "presets/arena/**.xml agrees with presets/arena.json"
+	else
+		fail "presets/arena is stale against presets/arena.json"
+	fi
+else
+	echo "   skipped the XML: no preset kit at $KIT (set ARENA_PRESETS_KIT)"
+fi
+
+#---------------------------------------------------------------------------
 head "measurements"
 #---------------------------------------------------------------------------
 if ./build/burintest --all 2>&1 | tee /tmp/burintest.log | grep -qE '^all checks passed'; then
@@ -276,6 +317,13 @@ if ./build/burintest --all 2>&1 | tee /tmp/burintest.log | grep -qE '^all checks
 else
 	fail "burintest --all — see /tmp/burintest.log"
 	grep -E '^  FAIL' /tmp/burintest.log | sed 's/^/    /' || true
+fi
+# The alpha check run on the 0.1.10 output, premultiplied: it has to fail, or
+# it proves nothing about the fix.
+if ./build/burintest --alpha-negative >/tmp/burintest-negative.log 2>&1; then
+	fail "burintest --alpha-negative passed: the alpha check cannot tell the bug from the fix"
+else
+	pass "burintest --alpha-negative fails, as it must ($(grep -c '^  FAIL' /tmp/burintest-negative.log) checks)"
 fi
 
 #---------------------------------------------------------------------------

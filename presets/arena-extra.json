@@ -1,0 +1,8 @@
+{
+  "both": [
+    {"name": "Paper Print", "params": {"Recolour": "Both", "Colour": 0.09, "Colour_Green": 0.07, "Colour_Blue": 0.06, "Min Stroke px": 0.35, "Background": 0.93, "Background_Green": 0.9, "Background_Blue": 0.82, "Background Alpha": 1.0}},
+    {"name": "Erase Back", "params": {"Reveal": "Retract", "Stagger": 0.55, "Order": "Reverse", "Fill Fade": 0.45, "Min Stroke px": 0.35, "Rate": 0.42}},
+    {"name": "Scatter Build", "params": {"Reveal": "Draw On", "Stagger": 0.8, "Order": "Scatter", "Fill Fade": 0.6, "Min Stroke px": 0.35, "Rate": 0.38}},
+    {"name": "Gold Leaf", "params": {"Recolour": "Both", "Colour": 1.0, "Colour_Green": 0.74, "Colour_Blue": 0.28, "Stroke Width": 0.56, "Rate": 0.2, "Zoom Move": 0.12, "Spin": 0.53}}
+  ]
+}

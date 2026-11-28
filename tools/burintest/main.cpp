@@ -981,10 +981,10 @@ void RenderPlugin( BurinPlugin& plugin, const Target& target, double seconds, Fr
 		             bottomUp.data() + static_cast< size_t >( target.height - 1 - y ) * stride, stride );
 }
 
-/// The GPU writes PREMULTIPLIED — that is what FFGL composites and what the
-/// shader's last line produces — while `ComposeFrame` produces straight alpha.
-/// So the two have to be brought into one space before they can be compared,
-/// and this brings the CPU's up rather than bringing the GPU's down.
+/// `ComposeFrame` produces straight alpha, and so does the source on the GPU
+/// since 0.1.11 (Resolume reads a source's pixels straight). They are compared
+/// premultiplied all the same: both are brought up to it rather than either
+/// being brought down.
 ///
 /// That direction is the whole point. Un-premultiplying the GPU frame divides
 /// by alpha, and at the edge of a drawing there are pixels whose alpha is one
@@ -1035,6 +1035,10 @@ int TestGpu( bool writeImages )
 
 	if( writeImages )
 		WritePng( "/tmp/burintest-gpu.png", gpu.width, gpu.height, gpu.rgba );
+
+	// The source writes straight alpha (see TestAlpha), so both sides are
+	// premultiplied before comparing; see Premultiply for why that direction.
+	Premultiply( gpu );
 
 	//----------------------------------------------------------------------
 	// The mirror. Shaders.cpp and Compose.cpp are the only duplicated
@@ -1170,6 +1174,156 @@ int TestPresets()
 		// "editing a covered parameter" rule is too eager.
 		Check( std::lround( plugin.GetFloatParameter( PT_PRESET ) ) == i + 1,
 		       std::string( "preset '" ) + presets::kPresets[ i ].name + "' stays selected" );
+	}
+
+	CGLSetCurrentContext( nullptr );
+	CGLDestroyContext( context );
+	return 0;
+}
+
+/// A red disc, so there are soft edges whatever the scale: a rectangle on the
+/// pixel grid has none, and the check below is about the soft ones.
+const char* kDiscSvg =
+	"<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'>"
+	"<circle cx='20' cy='20' r='15' fill='#ff0000'/>"
+	"</svg>";
+
+const uint8_t* PixelAt( const Frame& frame, int x, int y )
+{
+	return &frame.rgba[ ( static_cast< size_t >( y ) * frame.width + x ) * 4 ];
+}
+
+bool Near( int value, int want, int tolerance )
+{
+	return std::abs( value - want ) <= tolerance;
+}
+
+/// Render the source with a few controls set, through SetFloatParameter as a
+/// host would, with the straight-alpha output on or off.
+void RenderDisc( Target& target, bool straight, float opacity, float backAlpha, float backGrey, Frame& out )
+{
+	BurinPlugin plugin( false );
+	plugin.LoadDocumentString( kDiscSvg, "disc.svg" );
+	plugin.SetStraightOutputForTest( straight );
+	plugin.SetFloatParameter( PT_OPACITY, opacity );
+	plugin.SetFloatParameter( PT_BACK_R, backGrey );
+	plugin.SetFloatParameter( PT_BACK_G, backGrey );
+	plugin.SetFloatParameter( PT_BACK_B, backGrey );
+	plugin.SetFloatParameter( PT_BACK_OPACITY, backAlpha );
+	RenderPlugin( plugin, target, 0.0, out );
+	plugin.DeInitGL();
+}
+
+/// Resolume reads a SOURCE's pixels as straight alpha (measured in Arena 7.29:
+/// a white background at 50% alpha over black reads 128 when the source hands
+/// over straight colour, 64 when it hands over premultiplied). So the source's
+/// colour must not be scaled by its own alpha: not the background's, not
+/// Opacity's, and not at the soft edge of a shape.
+///
+/// `negative` renders the way 0.1.10 did, premultiplied, and every check in the
+/// first three groups has to fail on it; verify.sh insists that it does.
+int TestAlpha( bool negative )
+{
+	std::printf( "alpha — the source hands Resolume straight colour%s\n",
+	             negative ? " (NEGATIVE: rendering the 0.1.10 way, so this must fail)" : "" );
+
+	CGLContextObj context = CreateContext();
+	if( context == nullptr )
+	{
+		Check( false, "a core-profile context could be created" );
+		return 1;
+	}
+
+	Target target    = MakeTarget( 160, 160 );
+	const bool fixed = !negative;
+
+	// The background alone, in a corner the disc never reaches.
+	for( const float backAlpha : { 0.5f, 0.25f } )
+	{
+		Frame f;
+		RenderDisc( target, fixed, 1.0f, backAlpha, 1.0f, f );
+		const uint8_t* p = PixelAt( f, 2, 2 );
+		const int wantA  = static_cast< int >( std::lround( backAlpha * 255.0f ) );
+		std::printf( "    white background at %.0f%%: (%d, %d, %d, %d)\n", backAlpha * 100.0f, p[ 0 ], p[ 1 ],
+		             p[ 2 ], p[ 3 ] );
+		Check( Near( p[ 0 ], 255, 2 ) && Near( p[ 1 ], 255, 2 ) && Near( p[ 2 ], 255, 2 ),
+		       "a white background at " + std::to_string( int( backAlpha * 100.0f ) ) + "% stays white" );
+		Check( Near( p[ 3 ], wantA, 2 ), "and carries its alpha, once" );
+	}
+
+	// Opacity: the disc's middle keeps its colour and halves its alpha.
+	{
+		Frame f;
+		RenderDisc( target, fixed, 0.5f, 0.0f, 0.0f, f );
+		const uint8_t* p = PixelAt( f, 80, 80 );
+		std::printf( "    disc at Opacity 0.5: (%d, %d, %d, %d)\n", p[ 0 ], p[ 1 ], p[ 2 ], p[ 3 ] );
+		Check( Near( p[ 0 ], 255, 2 ) && p[ 1 ] <= 2 && p[ 2 ] <= 2, "Opacity 0.5 leaves the red red" );
+		Check( Near( p[ 3 ], 128, 2 ), "and halves its alpha" );
+	}
+
+	// The soft edge, at full Opacity over full transparency: the colour of an
+	// antialiased edge is the shape's colour, and only its alpha is partial.
+	{
+		Frame f;
+		RenderDisc( target, fixed, 1.0f, 0.0f, 0.0f, f );
+		int soft = 0, red = 0, worstR = 255;
+		for( int y = 0; y < f.height; ++y )
+			for( int x = 0; x < f.width; ++x )
+			{
+				const uint8_t* p = PixelAt( f, x, y );
+				if( p[ 3 ] <= 20 || p[ 3 ] >= 235 )
+					continue;
+				++soft;
+				worstR = std::min( worstR, int( p[ 0 ] ) );
+				if( p[ 0 ] >= 240 && p[ 1 ] <= 15 && p[ 2 ] <= 15 )
+					++red;
+			}
+		std::printf( "    %d soft edge pixels, %d of them full red (darkest red %d)\n", soft, red, worstR );
+		Check( soft >= 40, "the disc has a soft edge to measure" );
+		Check( soft > 0 && red == soft, "every soft edge pixel is full red, its alpha partial" );
+	}
+
+	// Opaque output is the same either way, byte for byte: straight and
+	// premultiplied only differ where alpha is below 1, so nobody with an
+	// opaque background sees a change.
+	{
+		Frame straight, premultiplied;
+		RenderDisc( target, true, 1.0f, 1.0f, 0.1f, straight );
+		RenderDisc( target, false, 1.0f, 1.0f, 0.1f, premultiplied );
+		Check( straight.rgba == premultiplied.rgba, "an opaque frame is identical either way" );
+	}
+
+	// The host's blend state survives the plugin. Up to 0.1.10 the plugin left
+	// blending on, in its own mode, for whatever the host drew next.
+	{
+		BurinPlugin plugin( false );
+		plugin.LoadDocumentString( kDiscSvg, "disc.svg" );
+		Frame f;
+
+		glEnable( GL_BLEND );
+		glBlendFuncSeparate( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ZERO );
+		RenderPlugin( plugin, target, 0.0, f );
+		GLint src = 0, dst = 0, srcA = 0, dstA = 0;
+		glGetIntegerv( GL_BLEND_SRC_RGB, &src );
+		glGetIntegerv( GL_BLEND_DST_RGB, &dst );
+		glGetIntegerv( GL_BLEND_SRC_ALPHA, &srcA );
+		glGetIntegerv( GL_BLEND_DST_ALPHA, &dstA );
+		Check( glIsEnabled( GL_BLEND ) == GL_TRUE && src == GL_SRC_ALPHA && dst == GL_ONE_MINUS_SRC_ALPHA &&
+		           srcA == GL_ONE && dstA == GL_ZERO,
+		       "the host's blending, on, comes back as it was" );
+
+		glDisable( GL_BLEND );
+		RenderPlugin( plugin, target, 0.0, f );
+		Check( glIsEnabled( GL_BLEND ) == GL_FALSE, "and off stays off" );
+		plugin.DeInitGL();
+	}
+
+	// The effect's own Opacity is renamed so Arena's doesn't hide it.
+	{
+		BurinPlugin source( false ), effect( true );
+		Check( std::string( source.GetParamName( PT_OPACITY ) ) == "Opacity", "the source's control is Opacity" );
+		Check( std::string( effect.GetParamName( PT_OPACITY ) ) == "Drawing Opacity",
+		       "the effect's is Drawing Opacity" );
 	}
 
 	CGLSetCurrentContext( nullptr );
@@ -1479,6 +1633,8 @@ void Usage()
 		"  --rate                    a Rate change does not move the drawing\n"
 		"  --gpu [--images]          the shipped class in real GL, and the CPU/GPU mirror\n"
 		"  --presets                 every factory preset, applied through the dropdown\n"
+		"  --alpha                   the source hands Resolume straight colour\n"
+		"  --alpha-negative          the same checks on the 0.1.10 output: must fail\n"
 		"\n"
 		"  --list                    parameters, with types, defaults and ranges\n"
 		"  --frame out.png           render through the real plugin class:\n"
@@ -1566,6 +1722,10 @@ int main( int argc, char** argv )
 			TestGpu( images );
 		else if( a == "--presets" )
 			TestPresets();
+		else if( a == "--alpha" )
+			TestAlpha( false );
+		else if( a == "--alpha-negative" )
+			TestAlpha( true );
 		else if( a == "--list" )
 			return ListParams();
 		else if( a == "--doc" )
@@ -1589,6 +1749,7 @@ int main( int argc, char** argv )
 			TestRate();
 			TestGpu( images );
 			TestPresets();
+			TestAlpha( false );
 		}
 	}
 

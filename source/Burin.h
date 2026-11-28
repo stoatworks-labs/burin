@@ -93,7 +93,15 @@ public:
 	RasterRequest BuildRequest( int width, int height ) const;
 	ComposeSettings BuildCompose() const;
 
+	/// The source hands Resolume straight alpha, which is what it reads from a
+	/// source. Off, it writes premultiplied as it did up to 0.1.10, which is
+	/// what `burintest --alpha-negative` renders to prove `--alpha` can fail.
+	/// Ignored by the effect, whose output Resolume reads premultiplied.
+	void SetStraightOutputForTest( bool straight ) { straightOutput_ = straight; }
+
 private:
+	bool straightOutput_ = true;
+
 	void ApplyPreset( int presetIndex );
 	void ReloadDocument();
 	void UpdateClock( double hostTime );

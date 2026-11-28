@@ -153,9 +153,32 @@ different widths, they disappear *one at a time*, which reads as the file being
 corrupt rather than as a resolution limit. `Min Stroke px` is the floor that
 prevents it and it defaults to about one device pixel.
 
+**Straight out of the source, premultiplied out of the effect.** Measured in
+Arena 7.29: Resolume reads a **source's** pixels as straight alpha and an
+**effect's** as premultiplied (and hands an effect its input premultiplied).
+Up to 0.1.10 the shader's last line premultiplied in both builds, so the source
+was dimmed by its alpha twice: a white background at 50% Background Alpha read
+64 of 255 over black, and 25% read 16. From 0.1.11 the source writes `rgb, a` as
+they are (`StraightOutput`, set to 1 by the plugin; `SetStraightOutputForTest`
+turns it off for `burintest --alpha-negative`) and draws with **blending off**,
+because a premultiplied blend would corrupt straight pixels; the effect keeps the
+premultiply and its `ONE, ONE_MINUS_SRC_ALPHA` blend. Both put the host's blend
+enable and funcs back afterwards, which 0.1.10 never did. Opaque output is
+byte-identical either way. `tools/verify.sh` compiles the shader once per build,
+and its extractor knows `if( isEffect )` chunks are effect-only and the `else`
+chunks after them source-only: without that, the effect's shader got both
+endings and failed to compile.
+
+**An effect control called Opacity is invisible in Arena.** Arena puts its own
+Opacity (the dry/wet mix) above every effect, and a plugin control with the same
+name is hidden behind it: in 0.1.10 Burin Over showed one Opacity over REST, and
+it was Arena's. From 0.1.11 the effect's is **Drawing Opacity** (the source keeps
+Opacity, which collides with nothing). Same rename across the fleet: Idler Mask's
+Saver Opacity, Flipbook Over's Sprite Opacity, Scopes' Scope Opacity.
+
 **Comparing the GPU against the CPU must happen in PREMULTIPLIED space.** The
-shader's last line premultiplies (FFGL composites premultiplied); `ComposeFrame`
-produces straight alpha. Bringing the GPU frame *down* by dividing by alpha
+source writes straight alpha (above); `ComposeFrame` produces straight alpha too,
+and both are premultiplied before comparing. Bringing the GPU frame *down* by dividing by alpha
 amplifies an 8-bit rounding difference by 255 on pixels whose alpha is one or two
 levels — the first version of `burintest --gpu` reported the two as 255 levels apart
 while their alpha channels agreed to the bit. Bringing the CPU frame *up* instead
@@ -277,6 +300,19 @@ bite after a tag. The measurements that matter check different things:
   over a fixed number of seconds, because the rates in the table span from a
   twelfth of a cycle a second down to a thirtieth. Both mistakes were made, and
   both reported a working preset as dead.
+- **`--alpha`** renders a red disc through the real plugin class and checks the
+  source's output is straight: a white background at 50% and 25% reads full white
+  with that alpha, the disc at Opacity 0.5 stays full red at alpha 128, every soft
+  edge pixel is full red, and an opaque frame is byte-identical with the fix on or
+  off. Also that the host's blending comes back as it was, and the effect's
+  control is named Drawing Opacity. **`--alpha-negative`** runs it on the 0.1.10
+  output and must fail (four checks); `verify.sh` fails if it passes.
+- **The bundle check counts registrations by description, not by id.** The
+  Arena-preset ledger is named BU01 and ships in both bundles, so a bare `BU01`
+  string in Burin Over is expected. `verify.sh` looks for each `CFFGLPluginInfo`
+  description, which nothing else carries, and reads `strings` into a variable
+  first: `strings | grep -q` under `pipefail` fails whenever grep finds its match
+  early and closes the pipe.
 - **`sweep.py`** is the only thing that catches a dead control — a parameter
   declared, shown in the host, and never read. Its `CONTEXT` and `ENDS` tables
   are most of the file, and every entry is a false failure that happened: Fit and
@@ -288,8 +324,15 @@ bite after a tag. The measurements that matter check different things:
 The OFX build is smoke-tested with `ofxprobe` from
 [resolume-ofx-bridge](https://github.com/stoatworks-labs/resolume-ofx-bridge).
 
-**Host verification is Allan's, not an agent's.** Driving the Resolume GUI from a
-session is unreliable.
+**Driving the Resolume GUI from a session is unreliable; its REST API isn't.**
+0.1.11 was checked in Arena 7.29 on macOS over REST (2026-11-28): both plugins
+load, all 24 Arena presets recall exactly (`arena_presets.py check`), and the
+source's transparency was measured over an opaque black layer (128 and 64 for a
+white background at 50% and 25%, against 64 and 16 for the 0.1.10 release
+measured the same way). The Windows build is loaded into Arena 7.27.1 on a VM
+with software rendering by plugin-bench's gate: registration, every control's
+name, order, type, range and default, the presets, and a frame with content once
+the gate's fixture drawing is loaded. Neither is a show.
 
 **Both FFGL plugins load and render in Resolume Arena** — confirmed 2026-08-17,
 after the v0.1.0 release. Be precise about what that does and does not settle:
@@ -309,12 +352,9 @@ particular runs only in a real host — `ofxprobe` drives the Filter context onl
 
 Still worth checking, and unaffected by the Arena confirmation:
 
-- **Whether Resolume honours `FF_TYPE_INTEGER` with a range** on First Shape and
-  Shape Count. Structurally right, empirically unproven, same as flipbook — and
-  a plugin that loads and draws would look identical either way, because the
-  fallback is a working control with the wrong widget rather than a broken one.
-  If it comes out as a 0..1 slider the fix is conversions in `Controls.cpp` and
-  nothing else changes.
+- ~~Whether Resolume honours `FF_TYPE_INTEGER` with a range~~ on First Shape and
+  Shape Count: **it does.** Arena 7.29's REST API reports them as ranges of 0 to
+  4095 and 0 to 4096, not 0..1 (2026-11-28). The widget itself wasn't looked at.
 - **Whether the file picker offers `.svg`** and what it does with a path that no
   longer resolves. The plugin deliberately keeps the *previous* drawing on screen
   rather than blanking when a reload fails — a blank frame mid-show is worse than
@@ -384,6 +424,24 @@ by its artboard or by its ink. Those describe the operator's own material, and a
 preset that reached into them would re-crop a logo its designer framed
 deliberately. It also leaves alone the Isolate range (shape 14 of one drawing has
 nothing to do with shape 14 of another), Sync, and Mix.
+
+**Arena-native presets (from 0.1.11).** `tools/arena_presets_table.py` turns
+`Presets.h` into `presets/arena.json`: each row becomes an Arena preset on both
+plugins that also sets the Preset choice to its name, with choices written by
+option name (looked up in `presets/arena-schema.json`, harvested from Arena) and
+the row's Opacity written as Drawing Opacity on the effect. It reads the table's
+named constants (`kCentre`, `kZoomUnity`), and refuses a token it can't read.
+`presets/arena-extra.json` adds Paper Print, Erase Back, Scatter Build and Gold
+Leaf. `keep` is Bounds, First Shape, Shape Count, Sync, Phase, Position X/Y and
+Mix, plus Arena's Opacity on the effect: the kit writes every control it isn't
+told to keep at its default. The drawing (a file), Reset and the About buttons
+are never written. Then `stoatworks-backend/resolume-presets/arena_presets.py
+build .` writes `presets/arena/**.xml`, which `arena_presets_embed(... BU01)`
+compiles into both bundles, and `installBundled()` at the end of the constructor
+writes them out on first load inside Arena or Avenue only. `verify.sh` checks
+both steps are current (`ARENA_PRESETS_KIT` points at the kit). The vendored
+`ArenaPresets.*` and `cmake/ArenaPresets.cmake` are copies: fix the kit and
+re-run its `sync.sh`.
 
 ## Notes
 

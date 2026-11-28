@@ -180,10 +180,27 @@ or off the **Phase** slider, and one **Wave**. The two drift axes are a quarter
 cycle apart, so a drawing with both set wanders rather than sliding on a
 diagonal.
 
-**Colour**: tint, opacity, a background, and Mix on the effect build.
+**Colour**: tint, opacity, a background, and Mix on the effect build. On
+**Burin Over** the opacity is called **Drawing Opacity** (from v0.1.11): Arena
+puts an Opacity of its own above every effect, and a control of the same name
+was hidden behind it. The source keeps the name Opacity.
 
 **Preset**: eight named looks. A preset never touches your file, the Bounds
 control, or the Isolate range: those describe your material, not a look.
+
+**Resolume's own preset menu** (the dropdown at the top of the panel) has twelve
+on each plugin from v0.1.11: the eight above, which also set the Preset control
+so the two agree, plus four the control doesn't have. **Paper Print** is the whole
+drawing in one dark ink on cream; **Erase Back** runs the write-on backwards,
+taking each line back toward where the pen started, last shape first; **Scatter
+Build** draws the shapes in, in a stable scattered order; **Gold Leaf** is the
+drawing in gold, turning slowly. There's nothing to install: the first time Arena
+or Avenue loads Burin, it writes them into `Documents/Resolume Arena/Presets/`
+before Resolume reads that folder. They leave the drawing, Bounds, the Isolate
+range, Sync, Phase, Position and Mix alone, and on Burin Over Arena's Opacity
+too. Burin only replaces a preset it wrote and you haven't changed: edit one and
+yours stays, delete one and it stays gone. Delete the folder to get them all
+back, or set `STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
 
 ![Blueprint: stroke only, recoloured, mid write-on](docs/blueprint.png)
 
@@ -242,7 +259,20 @@ reports no rate at all.
 
 Both FFGL plugins load and render in Arena, which I confirmed after release.
 That means "it loads and it draws"; it isn't a sweep of every control in a live
-host, and the open questions further down are still open. The OpenFX
+host, and the open questions further down are still open.
+
+**Checked in Resolume from v0.1.11:**
+
+- **macOS:** Arena 7.29, through its REST API. All 24 presets are listed and
+  recall exactly, and the source's transparency was measured over an opaque
+  black layer: a white background at 50% Background Alpha reads 128 of 255 and
+  at 25% reads 64, where v0.1.10 read 64 and 16 (see below).
+- **Windows:** Arena 7.27.1 on a VM with software rendering, through the
+  plugin-bench gate: both plugins register with the right name, id and
+  category, every control the host reports matches the declared one (name,
+  order, type, range, default), the presets are written on first launch and
+  recall exactly, and a frame with a drawing loaded has content. That says
+  nothing about a vendor graphics driver. The OpenFX
 bundle builds, exports `OfxGetPlugin` and passes the release-time signing
 checks. From v0.1.10 both plugins render as tools on the Fusion page of DaVinci
 Resolve Studio 21.1 on macOS, where earlier builds failed every frame, and the
@@ -272,6 +302,15 @@ measurements actually establish:
 - **Every factory preset draws**, applied through the actual dropdown and sampled
   across its own cycle.
 - **No dead controls**: 37 parameters swept end to end, 5 excluded with reasons.
+- **The source hands Resolume straight colour** (from v0.1.11). Resolume reads a
+  source's pixels as straight alpha and an effect's as premultiplied, and up to
+  v0.1.10 the source premultiplied too, so everything partly transparent was
+  dimmed by its alpha twice: soft edges, Opacity below 1, Background Alpha below
+  1. `burintest --alpha` checks a white background at 50% and 25%, a red disc at
+  Opacity 0.5 and the disc's soft edge over transparency, and that an opaque
+  frame is byte-identical either way; `--alpha-negative` renders the old way and
+  has to fail. The same check proves the plugin now puts the host's blending back
+  as it found it, which up to v0.1.10 it left switched on.
 
 Costs, measured on the 464-shape example drawing with the write-on running, which
 is the worst case because its pixels change every frame:
@@ -287,11 +326,12 @@ only on a **rebuild**. Detail below 1× is the lever if a heavy drawing costs
 too much at 4K.
 
 Still open even in Arena, because loading and drawing doesn't answer them:
-whether Resolume renders the two integer parameters as typed spinners or falls
-back to 0..1 sliders, whether the file picker behaves with a path that no longer
+whether the file picker behaves with a path that no longer
 resolves (the plugin keeps the previous drawing on screen rather than blanking,
 and says so only in the log), and whether the twice-an-octave rebuild during a
-continuous zoom is visible in a room.
+continuous zoom is visible in a room. (The two integer controls are answered:
+Arena 7.29 gives First Shape and Shape Count their real ranges, 0 to 4095 and 0
+to 4096, rather than 0..1 sliders.)
 
 ## Diagnostics
 
